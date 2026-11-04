@@ -1,0 +1,6 @@
+{
+  "jupyter.notebookFileRoot": "${workspaceFolder}",
+  "python.terminal.activateEnvironment": true,
+  "notebook.output.textLineLimit": 60,
+  "files.eol": "\n"
+}
