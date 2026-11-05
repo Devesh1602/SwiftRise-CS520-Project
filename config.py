@@ -24,6 +24,8 @@ CFG = dict(
     t_features="spec_content_features",
     t_commits="spec_file_commits",
     t_links="spec_links",
+    t_contents="spec_contents",         # created by notebook 00 (section 3b) from specs.jsonl.gz
+    t_prs="pull_requests",
     # --- PR file table columns (<tool>_pr_files or pr_files) ---
     pf_repo="repo_name",
     pf_pr="pr_number",
@@ -33,21 +35,26 @@ CFG = dict(
     pf_status="change_status",          # added / modified / removed
     pf_adds="additions",
     pf_dels="deletions",
+    # --- pull_requests columns ---
+    p_repo="repo_name",
+    p_pr="pr_number",
+    p_merged="is_merged",
     # --- spec_files columns ---
     sf_id="file_url_sha16",
     sf_repo="repo_name",
     sf_path="file_path",
-    sf_content="content",               # raw spec text (name is a guess!)
+    sf_content="content",               # lives in spec_contents, NOT spec_files
+    sf_total_commits="file_total_commits",
     sf_tool="spec_tool",
-    sf_stars="stargazers_count",
-    sf_lang="language",
+    sf_stars="repo_stars",
+    sf_lang="repo_language",
     # --- spec_content_features columns (Appendix D of the paper) ---
     feat_cols=["n_words", "n_lines", "n_headings", "n_code_fences", "n_list_items",
                "n_checkboxes", "n_shall", "has_ears", "has_gherkin"],
     # --- spec_links (for RQ2a breadth) ---
     ln_spec="spec_url_sha16",
     ln_rel="rel",
-    ln_target="target_path",            # guess: whichever column holds the referenced file path
+    ln_target="target",                 # confirmed in spec_links
 )
 
 # Files excluded from "code change" counts: lockfiles, vendored, minified, snapshots
