@@ -1,0 +1,14 @@
+For launching a sepearte UI of database:
+duckdb -ui ui_catalog.duckdb
+
+To explore the specmine database:
+ATTACH '/Users/deveshsingh/SwiftRise-CS520-Project/specmine.duckdb'
+AS specmine (READ_ONLY);
+USE specmine;
+SHOW TABLES;
+
+Quick view of the tool distribution in the PR table
+SELECT tool, COUNT(*) AS pr_count
+FROM pull_requests
+GROUP BY tool
+ORDER BY pr_count DESC;
