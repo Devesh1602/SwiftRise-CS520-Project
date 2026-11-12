@@ -1,5 +1,7 @@
 # RQ2a manual validation: labelling guide
 
+> **Status (2026-11-12): not performed for this submission.** The validation is reported as a limitation in `docs/results_rq2a.md` §4. This guide, the sample and the app are kept so it can be run later.
+
 **Goal.** For a sample of PRs, decide whether each *extra* changed code file (a file the spec's task list did not name) was needed to implement what the spec describes. This tests whether "extra files" measure scope creep or just normal implementation breadth (plan, Risk 2). It is **not** a judgement of code quality.
 
 **The sample** (written by notebook 02, §10; the notebook never resamples once labels exist):

@@ -115,15 +115,19 @@ These linear coefficients reproduce RQ1's adjusted estimates (0.225 and 0.094), 
 8. **PRs touching more specs have a larger unreferenced share** (β = 0.42, p < 0.001). This matches the nonlinearity result, where the multi-spec aggregation drives the pooled pattern.
 9. **The extra-file curve is concave on the log scale.** Controlling for `n_ref`, the GAM is again preferred (ΔAIC −47.9). The slope rises from 0.11 to 0.70 after about 6.7k words, and that slope's CI is [0.32, 0.97], below 1, so there is no disproportionate growth here either. The change-point location is again imprecise (586–11,826 words). Source: `outputs/rq2a_breadth_curve.csv`.
 
-## 4. Manual validation (in progress)
+## 4. Manual validation (not performed)
 
-- **Sample:** 55 PRs, stratified by tool group × spec-length tercile: 15 OpenSpec PRs per tercile plus 10 of the 13 measurable other-tool PRs. Up to 10 extra files are sampled per PR, giving **374 files to label**.
-- **Double labelling:** 20 PRs (140 files) are marked for independent labelling by two people, to measure agreement with Cohen's κ.
-- **Files:**
-  - `outputs/manual_validation_files.csv`: the labelling sheet.
-  - `outputs/manual_validation_sample.csv`: PR context.
-  - `docs/rq2a_labelling_guide.md`: the guide.
-- **To do:** label the files, run the agreement cell in §10, and report the share of extra files judged necessary, overall and by category.
+The project plan (Risk 2) called for checking a stratified sample of extra files by hand, to see whether they were necessary for the spec'd change. **This validation was not carried out**, so the breadth results are not validated.
+
+- **What was prepared:**
+  - A stratified sample of 55 PRs and 374 extra files (`outputs/manual_validation_sample.csv`, `outputs/manual_validation_files.csv`).
+  - A labelling guide (`docs/rq2a_labelling_guide.md`).
+  - A labelling app (`scripts/rq2a_label_server.py`).
+  - An agreement and summary cell in notebook 02, §10.
+- **What it means for interpretation:**
+  - `extra_files` and `extra_share` are reported strictly as **implementation breadth**: changed code files that the spec's task list did not name.
+  - We make **no claim** about how many extra files were unnecessary, i.e. scope creep. Task lists rarely name every file a change needs, such as tests, call sites, shared types and configuration. The roughly 55% unreferenced share is therefore an upper bound on unplanned work, not an estimate of it.
+- **Future work:** the sample, guide and tooling are in the repository, so the validation can be run later without changes. The design calls for two independent labellers on 20 PRs (140 files) to measure agreement with Cohen's κ.
 
 ## 5. Main findings (draft for the paper)
 1. The verbosity–footprint association has detectable but small curvature. Linear models are adequate approximations, and the count-scale spline check is not significant.
@@ -132,10 +136,11 @@ These linear coefficients reproduce RQ1's adjusted estimates (0.225 and 0.094), 
 4. Tool families differ in shape: Spec Kit saturates, OpenSpec rises mildly.
 5. Breadth can only be measured for OpenSpec task lists. These PRs implement most named files (median hit rate 0.94), but about half the changed code files are not named.
 6. Longer specs have more extra files only because they name more files and span more specs. Spec length itself is not associated with breadth once those are held fixed.
-7. Whether extra files are necessary awaits the manual validation (§4).
+7. Extra files are a measure of breadth only. Without the manual validation (§4), we cannot say how many were unnecessary, so the results do not show scope creep.
 
 ## 6. Limitations
 - **Observational design:** spec length may proxy for task complexity, so these are associations only.
+- **No manual validation of extra files:** the planned check of whether extra files were necessary was not performed (§4). Extra files measure breadth, not unnecessary scope, and part of the unreferenced share is expected to be necessary work (tests, wiring, shared types) that task lists don't name.
 - **Breadth coverage:** results describe OpenSpec PRs with task-list file references (43% of code-touching PRs), not specs in general.
 - **Reference attachment:** a change folder's task list is attached to every PR touching that folder. Multi-PR changes therefore lower `hit_rate` for early PRs, because files are implemented later.
 - **Matching:** suffix and filename matching can still mis-assign same-named files. Only unique matches are counted, and the strict exact-only results agree qualitatively.
