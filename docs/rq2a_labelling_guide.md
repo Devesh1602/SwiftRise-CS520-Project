@@ -2,15 +2,27 @@
 
 **Goal.** For a sample of PRs, decide whether each *extra* changed code file (a file the spec's task list did not name) was needed to implement what the spec describes. This tests whether "extra files" measure scope creep or just normal implementation breadth (plan, Risk 2). It is **not** a judgement of code quality.
 
-**Files** (both written by notebook 02, §10; the notebook never overwrites a sheet that already has labels):
+**The sample** (written by notebook 02, §10; the notebook never resamples once labels exist):
 - `outputs/manual_validation_sample.csv`: one row per PR (55 PRs): link, tool, spec length, the referenced files, hit rate.
-- `outputs/manual_validation_files.csv`: **the sheet you label**, one row per extra file (≤ 10 sampled per PR, 374 rows).
+- `outputs/manual_validation_files.csv`: one row per extra file to label (≤ 10 sampled per PR, 374 rows).
+
+## Setup: the labelling app (each labeller, once)
+```bash
+gh auth login                                              # if not done yet
+.venv/bin/python scripts/rq2a_fetch_label_context.py       # ~5 min: PR diffs + spec documents -> data/ (not committed)
+.venv/bin/python scripts/rq2a_label_server.py --who a      # labeller B uses --who b
+```
+Open http://127.0.0.1:8765. For each PR the app shows the title and description, the spec documents (proposal, tasks, design, spec), the files the spec names, and every sampled extra file's diff with label buttons. Names of extra files are highlighted in the spec text, and each file says whether the spec mentions it. Every click saves to `outputs/manual_labels_<a|b>.csv`. Keys: `1`/`2`/`3` label the selected file, `j`/`k` move between files, `←`/`→` between PRs. The app remembers where you stopped.
+
+The default filter, **My PRs**, shows the 20 double-labelled PRs plus the PRs assigned to you (the other 35 alternate between A and B).
 
 ## Procedure
 1. Before labelling, both labellers read this guide and label **3 practice PRs together** (any PRs with `double_label = 0`) and agree on any edge cases. Add the agreed rulings to the "Rulings" section below.
-2. **Double-labelled PRs (`double_label = 1`, 20 PRs / 140 files):** two people label **independently** (`label_a` and `label_b`) without discussing. Run the agreement cell (§10, last cell) and report raw agreement and Cohen's κ. Aim for κ ≥ 0.6; if it is lower, refine the guide and relabel.
-3. Then resolve disagreements by discussion (write the final label in `label_a`, note it in `notes`). The remaining PRs need only `label_a` (split them between labellers).
-4. For each PR open `url` (it goes to the PR's *Files changed* tab). Read the spec change (proposal / tasks / design) in the same PR or in the referenced change folder and the PR description, then look at each extra file's diff.
+2. **Double-labelled PRs (badge "double", 20 PRs / 140 files):** each person labels them **independently**, without discussing, each in their own app (`--who a` / `--who b`).
+3. Commit your own `outputs/manual_labels_<a|b>.csv` (each person only touches their own file, so there are no merge conflicts). With both files present, run the agreement cell (notebook 02, §10, last cell) and report raw agreement and Cohen's κ. Aim for κ ≥ 0.6; if it is lower, refine the guide and relabel.
+4. **Resolve disagreements together:** `.venv/bin/python scripts/rq2a_label_server.py --who final` shows only the files where A and B differ, with both labels side by side. The agreed label is saved to `outputs/manual_labels_final.csv`; A's and B's original labels stay unchanged, so κ is not affected.
+5. Label your assigned PRs (only one person labels each), then rerun the last cell of notebook 02 for the final summary.
+6. If the app's diff is cut off or missing (very large, renamed or binary files), use the file's **on GitHub** link.
 
 ## Labels (`label_a`, `label_b`)
 | Label | Use when |

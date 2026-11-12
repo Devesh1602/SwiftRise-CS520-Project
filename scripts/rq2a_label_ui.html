@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RQ2a Labelling</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #5d6677; --line: #dfe3ea;
+  --accent: #2f6fdf; --accent-soft: #e6eefc;
+  --nec: #1f8a4c; --nec-soft: #e3f4ea; --not: #c2412d; --not-soft: #fbe7e3; --unc: #9a6b00; --unc-soft: #fbf1d9;
+  --add-bg: #e8f6ec; --add-fg: #145c32; --del-bg: #fcebe9; --del-fg: #8a2a1d; --hunk: #5b6bb5;
+  --code-bg: #fbfbfc;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14171c; --panel: #1c2027; --text: #e6e9ef; --muted: #9aa3b2; --line: #2e343e;
+    --accent: #6b9cff; --accent-soft: #24304a;
+    --nec: #4cc483; --nec-soft: #1c3427; --not: #ff8a75; --not-soft: #3d2420; --unc: #e6b84f; --unc-soft: #3a3020;
+    --add-bg: #17301f; --add-fg: #9be3b4; --del-bg: #3a1f1c; --del-fg: #ffb3a6; --hunk: #9aa8ff; --code-bg: #171a20;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--accent); }
+header { position: sticky; top: 0; z-index: 5; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+header h1 { font-size: 15px; margin: 0; font-weight: 650; }
+.who { background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 2px 10px; font-weight: 600; font-size: 12px; }
+.progress { flex: 1; min-width: 180px; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.bar { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+select, input[type=text], button { font: inherit; color: inherit; }
+select, input[type=text] { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+button { cursor: pointer; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
+button:hover { border-color: var(--accent); }
+.layout { display: grid; grid-template-columns: 280px 1fr; height: calc(100vh - 53px); }
+nav { overflow: auto; border-right: 1px solid var(--line); background: var(--panel); }
+nav .item { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+  padding: 8px 12px; background: none; }
+nav .item.active { background: var(--accent-soft); }
+nav .item .top { display: flex; justify-content: space-between; gap: 6px; font-weight: 600; font-size: 13px; }
+nav .item .sub { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.count { font-variant-numeric: tabular-nums; font-weight: 500; color: var(--muted); }
+.count.done { color: var(--nec); }
+.badge { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); margin-left: 4px; font-weight: 500; }
+.badge.dbl { border-color: var(--accent); color: var(--accent); }
+main { overflow: auto; padding: 16px 20px 80px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.pr-head h2 { margin: 0 0 4px; font-size: 18px; }
+.meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.nav-btns { display: flex; gap: 8px; margin-top: 10px; }
+details > summary { cursor: pointer; font-weight: 600; }
+pre { margin: 0; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; }
+.doc-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.doc-tabs button { font-size: 12px; padding: 3px 8px; }
+.doc-tabs button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.doc { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; max-height: 420px; overflow: auto; }
+.doc mark { background: var(--unc-soft); color: inherit; border-radius: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.chip { font: 12px ui-monospace, Menlo, monospace; background: var(--code-bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; }
+.file { scroll-margin-top: 70px; outline: none; }
+.file:focus-within, .file:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.file-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.path { font: 600 13px ui-monospace, Menlo, monospace; word-break: break-all; }
+.stat { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.stat .a { color: var(--nec); } .stat .d { color: var(--not); }
+.hint { font-size: 12px; color: var(--muted); margin: 4px 0 8px; }
+.diff { border: 1px solid var(--line); border-radius: 8px; max-height: 380px; overflow: auto; background: var(--code-bg); }
+.diff.open { max-height: none; }
+.diff pre div { padding: 0 8px; white-space: pre-wrap; }
+.diff .ad { background: var(--add-bg); color: var(--add-fg); }
+.diff .dl { background: var(--del-bg); color: var(--del-fg); }
+.diff .hk { color: var(--hunk); background: var(--accent-soft); }
+.nodiff { padding: 10px; color: var(--muted); font-size: 13px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.lbl { font-weight: 600; }
+.lbl[data-v=necessary].on { background: var(--nec-soft); border-color: var(--nec); color: var(--nec); }
+.lbl[data-v=not_necessary].on { background: var(--not-soft); border-color: var(--not); color: var(--not); }
+.lbl[data-v=unclear].on { background: var(--unc-soft); border-color: var(--unc); color: var(--unc); }
+.lbl kbd { font: 11px ui-monospace, Menlo, monospace; opacity: .6; margin-right: 4px; }
+.notes { flex: 1; min-width: 200px; }
+.saved { font-size: 12px; color: var(--muted); min-width: 52px; }
+.saved.err { color: var(--not); }
+.others { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; }
+.others span { border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; }
+.others .disagree { border-color: var(--not); color: var(--not); }
+dialog { max-width: 720px; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); }
+dialog table { border-collapse: collapse; width: 100%; font-size: 13px; }
+dialog td, dialog th { border-bottom: 1px solid var(--line); padding: 6px; text-align: left; vertical-align: top; }
+.empty { color: var(--muted); padding: 40px; text-align: center; }
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr; height: auto; }
+  nav { max-height: 220px; border-right: 0; border-bottom: 1px solid var(--line); }
+  main { padding: 12px 16px 60px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>RQ2a labelling</h1><span class="who" id="who"></span>
+  <select id="filter" aria-label="Which PRs to show"></select>
+  <div class="progress"><span id="ptext"></span><div class="bar"><i id="pbar"></i></div></div>
+  <button id="helpBtn">Guide</button>
+</header>
+<div class="layout">
+  <nav id="list" aria-label="PRs"></nav>
+  <main id="main"><div class="empty">Loading…</div></main>
+</div>
+<dialog id="help">
+  <h3 style="margin-top:0">How to label (full guide: docs/rq2a_labelling_guide.md)</h3>
+  <p>For each <b>extra file</b> (changed by the PR but not named in the spec's task list), decide whether the change was needed for what the <b>spec describes</b>. Judge against the spec's intent, not only the file list.</p>
+  <table>
+    <tr><th>Label</th><th>Use when</th></tr>
+    <tr><td><b>1 · necessary</b></td><td>Required for, or directly supports, the spec'd change (tests, wiring, types it needs).</td></tr>
+    <tr><td><b>2 · not necessary</b></td><td>Unrelated to the spec'd change: another feature or fix, opportunistic refactor, formatting-only, merge noise.</td></tr>
+    <tr><td><b>3 · unclear</b></td><td>Can't tell in ~2 minutes, or the spec is too vague. Prefer this to guessing.</td></tr>
+  </table>
+  <p><b>Categories:</b> test · wiring (call sites, imports, routing, registration) · types_schema · config_build · refactor · other_feature · formatting · other</p>
+  <p><b>Keys</b> (when a file card is selected): <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> label · <kbd>j</kbd>/<kbd>k</kbd> next/previous file · <kbd>→</kbd>/<kbd>←</kbd> next/previous PR. Every change saves instantly.</p>
+  <p><b>Independence:</b> on double-labelled PRs, don't discuss with the other labeller until you have both finished.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<script>
+const CATS = ["", "test", "wiring", "types_schema", "config_build", "refactor", "other_feature", "formatting", "other"];
+const LABELS = [["necessary", "necessary"], ["not_necessary", "not necessary"], ["unclear", "unclear"]];
+const S = { who: "a", prs: [], labels: {}, a: {}, b: {}, filter: "mine", cur: 0 };
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const key = (sid, f) => sid + "\t" + f;
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+                set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+async function sha256(s) {
+  try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+        return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); } catch { return ""; }
+}
+function lab(k) { return S.labels[k] || { label: "", category: "", notes: "" }; }
+function disagree(k) {
+  const a = (S.a[k] || {}).label || "", b = (S.b[k] || {}).label || "";
+  return a && b && a !== b;
+}
+function visible() {
+  return S.prs.filter(p => {
+    if (S.who === "final") return S.filter === "all" || p.files.some(f => disagree(key(p.sample_id, f.extra_file)));
+    if (S.filter === "double") return +p.double_label === 1;
+    if (S.filter === "mine") return p.assigned.includes(S.who);
+    return true;
+  });
+}
+function prDone(p) {
+  const n = p.files.filter(f => {
+    const k = key(p.sample_id, f.extra_file);
+    return S.who === "final" ? (!disagree(k) || lab(k).label) : lab(k).label;
+  }).length;
+  return [n, p.files.length];
+}
+function renderFilter() {
+  const f = $("#filter");
+  const opts = S.who === "final"
+    ? [["disagree", "A/B disagreements"], ["all", "All PRs"]]
+    : [["mine", "My PRs (double-labelled + assigned)"], ["double", "Double-labelled only"], ["all", "All PRs"]];
+  if (!opts.some(o => o[0] === S.filter)) S.filter = opts[0][0];
+  f.innerHTML = opts.map(([v, t]) => `<option value="${v}" ${v === S.filter ? "selected" : ""}>${t}</option>`).join("");
+}
+function renderProgress() {
+  let done = 0, tot = 0;
+  for (const p of visible()) { const [d, t] = prDone(p); done += d; tot += t; }
+  $("#ptext").textContent = `${done} / ${tot} files labelled`;
+  $("#pbar").style.width = tot ? (100 * done / tot) + "%" : "0";
+}
+function renderList() {
+  const v = visible();
+  $("#list").innerHTML = v.map((p, i) => {
+    const [d, t] = prDone(p);
+    const mine = S.who !== "final" && !(+p.double_label) && p.assigned.includes(S.who);
+    return `<button class="item ${i === S.cur ? "active" : ""}" data-i="${i}">
+      <div class="top"><span>${esc(p.sample_id)}${+p.double_label ? '<span class="badge dbl">double</span>' : ""}${mine ? '<span class="badge">assigned</span>' : ""}</span>
+      <span class="count ${d === t ? "done" : ""}">${d}/${t}</span></div>
+      <div class="sub">${esc(p.repo)}#${p.pr} · ${esc(p.tool)}</div></button>`;
+  }).join("") || `<div class="empty">No PRs for this filter.</div>`;
+  renderProgress();
+}
+function diffHtml(patch) {
+  return patch.split("\n").map(l => {
+    const c = l.startsWith("@@") ? "hk" : l.startsWith("+") ? "ad" : l.startsWith("-") ? "dl" : "";
+    return `<div class="${c}">${esc(l) || " "}</div>`;
+  }).join("");
+}
+function mentioned(p, file) {
+  const base = file.split("/").pop(), stem = base.replace(/\.[^.]+$/, "");
+  const text = (p.spec_docs || []).map(d => d.text || "").join("\n").toLowerCase();
+  if (text.includes(base.toLowerCase())) return `file name <b>${esc(base)}</b> appears in the spec text`;
+  if (stem.length >= 4 && text.includes(stem.toLowerCase())) return `the word <b>${esc(stem)}</b> appears in the spec text`;
+  return "not mentioned in the spec text";
+}
+function highlight(text, p) {
+  let h = esc(text);
+  const names = [...new Set(p.files.map(f => f.extra_file.split("/").pop()).filter(n => n.length > 3))];
+  for (const n of names) h = h.split(esc(n)).join(`<mark>${esc(n)}</mark>`);
+  return h;
+}
+async function renderMain() {
+  const v = visible(), p = v[S.cur], m = $("#main");
+  if (!p) { m.innerHTML = `<div class="empty">Nothing to label here. Try another filter.</div>`; return; }
+  store.set("rq2a-cur-" + S.who, p.sample_id);
+  const docs = p.spec_docs || [];
+  const files = await Promise.all(p.files.map(async f => ({ ...f, anchor: await sha256(f.extra_file) })));
+  m.innerHTML = `
+  <section class="card pr-head">
+    <h2>${esc(p.title || "(title unavailable)")}</h2>
+    <div class="meta"><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.repo)}#${p.pr}</a>
+      <span>${esc(p.sample_id)}</span><span>tool: ${esc(p.tool)}</span><span>spec words: ${Number(p.n_words).toLocaleString()}</span>
+      <span>spec named ${p.n_ref} code files, PR changed ${p.hit} of them</span><span>${p.n_chg} code files changed, ${p.extra_files} not named</span>
+      ${p.files.length < p.extra_files ? `<span>labelling a random ${p.files.length} of the ${p.extra_files}</span>` : ""}</div>
+    ${p.error ? `<p class="hint">${esc(p.error)}</p>` : ""}
+    <div class="nav-btns"><button id="prev">← Previous PR</button><button id="next">Next PR →</button></div>
+  </section>
+  <section class="card">
+    <details ${p.body ? "" : "open"}><summary>PR description</summary>
+      <pre style="margin-top:8px">${esc(p.body || "(no description)")}</pre></details>
+  </section>
+  <section class="card">
+    <strong>Spec documents</strong> <span class="hint">(highlighted: names of this PR's extra files)</span>
+    <div class="doc-tabs">${docs.map((d, i) => `<button data-doc="${i}" class="${i ? "" : "active"}" title="${esc(d.path)}">${esc(d.path.split("/").slice(-2).join("/"))}${d.status === "not in PR" ? " ·not in PR" : ""}</button>`).join("") || '<span class="hint">No spec text could be fetched.</span>'}</div>
+    ${docs.length ? `<div class="doc" id="doc"></div>` : ""}
+    <details style="margin-top:10px"><summary>Code files the spec names (${p.referenced.length}${p.n_ref > p.referenced.length ? ` of ${p.n_ref}` : ""})</summary>
+      <div class="chips">${p.referenced.map(r => `<span class="chip">${esc(r)}</span>`).join("")}</div></details>
+  </section>
+  ${files.map((f, i) => {
+    const k = key(p.sample_id, f.extra_file), L = lab(k);
+    const others = S.who === "final" ? (() => {
+      const a = S.a[k] || {}, b = S.b[k] || {}, dis = disagree(k);
+      return `<div class="others"><span class="${dis ? "disagree" : ""}">A: ${esc(a.label || "—")}${a.category ? " · " + esc(a.category) : ""}${a.notes ? " · “" + esc(a.notes) + "”" : ""}</span>
+        <span class="${dis ? "disagree" : ""}">B: ${esc(b.label || "—")}${b.category ? " · " + esc(b.category) : ""}${b.notes ? " · “" + esc(b.notes) + "”" : ""}</span>
+        ${dis ? "" : '<span>agree: no final label needed</span>'}</div>`; })() : "";
+    return `<section class="card file" tabindex="0" data-k="${esc(k)}" data-i="${i}">
+      <div class="file-head"><span class="path">${esc(f.extra_file)}</span>
+        <span class="stat">${esc(f.status || "?")} <span class="a">+${f.additions ?? "?"}</span> <span class="d">−${f.deletions ?? "?"}</span>
+        · <a href="${esc(p.url)}/files${f.anchor ? "#diff-" + f.anchor : ""}" target="_blank" rel="noopener">on GitHub</a></span></div>
+      <div class="hint">${mentioned(p, f.extra_file)}${f.previous_filename ? ` · renamed from ${esc(f.previous_filename)}` : ""}</div>
+      ${f.patch ? `<div class="diff"><pre>${diffHtml(f.patch)}</pre></div>
+        ${f.patch_truncated ? '<div class="hint">Diff cut at 400 lines; see GitHub for the rest.</div>' : ""}
+        <button class="expand" style="margin-top:6px;font-size:12px">Expand diff</button>`
+        : `<div class="diff"><div class="nodiff">${esc(f.note || "No diff text (binary file, pure rename, or too large). Open it on GitHub.")}</div></div>`}
+      ${others}
+      <div class="controls">
+        ${LABELS.map(([val, txt], j) => `<button class="lbl ${L.label === val ? "on" : ""}" data-v="${val}"><kbd>${j + 1}</kbd>${txt}</button>`).join("")}
+        <select class="cat" aria-label="Category">${CATS.map(c => `<option value="${c}" ${L.category === c ? "selected" : ""}>${c || "category…"}</option>`).join("")}</select>
+        <input type="text" class="notes" placeholder="notes (optional)" value="${esc(L.notes)}">
+        <span class="saved"></span>
+      </div></section>`;
+  }).join("")}`;
+  if (docs.length) showDoc(p, 0);
+  $("#prev").onclick = () => go(-1); $("#next").onclick = () => go(1);
+  m.querySelectorAll(".doc-tabs button").forEach(b => b.onclick = () => {
+    m.querySelectorAll(".doc-tabs button").forEach(x => x.classList.toggle("active", x === b)); showDoc(p, +b.dataset.doc); });
+  m.querySelectorAll(".file").forEach(card => wireCard(card));
+  m.scrollTop = 0;
+}
+function showDoc(p, i) {
+  const d = p.spec_docs[i];
+  $("#doc").innerHTML = `<div class="hint">${esc(d.path)} ${d.ref ? "· at " + esc(String(d.ref).slice(0, 10)) : ""}${d.truncated ? " · cut at 12,000 characters" : ""}</div><pre>${highlight(d.text || "", p)}</pre>`;
+}
+function wireCard(card) {
+  const k = card.dataset.k, saved = $(".saved", card);
+  const save = async () => {
+    const L = lab(k), [sid, file] = k.split("\t");
+    saved.textContent = "saving…"; saved.classList.remove("err");
+    try {
+      const r = await fetch("/api/label", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sample_id: sid, extra_file: file, ...L }) });
+      if (!r.ok) throw new Error((await r.json()).error || r.status);
+      saved.textContent = "saved ✓"; renderList();
+    } catch (e) { saved.textContent = "not saved: " + e.message; saved.classList.add("err"); }
+  };
+  const setLabel = v => {
+    const L = { ...lab(k) }; L.label = L.label === v ? "" : v; S.labels[k] = L;
+    card.querySelectorAll(".lbl").forEach(b => b.classList.toggle("on", b.dataset.v === L.label)); save();
+  };
+  card.querySelectorAll(".lbl").forEach(b => b.onclick = () => setLabel(b.dataset.v));
+  $(".cat", card).onchange = e => { S.labels[k] = { ...lab(k), category: e.target.value }; save(); };
+  let t; $(".notes", card).oninput = e => { S.labels[k] = { ...lab(k), notes: e.target.value }; clearTimeout(t); t = setTimeout(save, 500); };
+  const ex = $(".expand", card);
+  if (ex) ex.onclick = () => { const d = $(".diff", card); d.classList.toggle("open"); ex.textContent = d.classList.contains("open") ? "Collapse diff" : "Expand diff"; };
+  card.addEventListener("keydown", e => {
+    if (e.target.matches("input, select, textarea")) return;
+    if (["1", "2", "3"].includes(e.key)) { setLabel(LABELS[+e.key - 1][0]); e.preventDefault(); }
+    if (e.key === "j" || e.key === "k") {
+      const cards = [...document.querySelectorAll(".file")], i = cards.indexOf(card) + (e.key === "j" ? 1 : -1);
+      if (cards[i]) { cards[i].focus(); cards[i].scrollIntoView({ block: "start", behavior: "smooth" }); }
+      e.preventDefault();
+    }
+  });
+}
+function go(d) {
+  const n = visible().length; if (!n) return;
+  S.cur = Math.min(n - 1, Math.max(0, S.cur + d)); renderList(); renderMain();
+}
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input, select, textarea") || document.querySelector("dialog[open]")) return;
+  if (e.key === "ArrowRight") go(1);
+  if (e.key === "ArrowLeft") go(-1);
+});
+$("#list").onclick = e => { const b = e.target.closest(".item"); if (b) { S.cur = +b.dataset.i; renderList(); renderMain(); } };
+$("#filter").onchange = e => { S.filter = e.target.value; S.cur = 0; renderList(); renderMain(); };
+$("#helpBtn").onclick = () => $("#help").showModal();
+
+(async () => {
+  try {
+    const d = await (await fetch("/api/data")).json();
+    Object.assign(S, { who: d.who, prs: d.prs, labels: d.labels, a: d.a || {}, b: d.b || {} });
+    $("#who").textContent = d.who === "final" ? "Resolving A vs B" : "Labeller " + d.who.toUpperCase();
+    document.title = `RQ2a Labelling · ${d.who === "final" ? "final" : d.who.toUpperCase()}`;
+    renderFilter();
+    const last = store.get("rq2a-cur-" + S.who), i = visible().findIndex(p => p.sample_id === last);
+    S.cur = i >= 0 ? i : 0;
+    renderList(); renderMain();
+    if (!store.get("rq2a-seen-help")) { $("#help").showModal(); store.set("rq2a-seen-help", "1"); }
+  } catch (e) { $("#main").innerHTML = `<div class="empty">Could not load data: ${esc(e.message)}</div>`; }
+})();
+</script>
+</body>
+</html>
