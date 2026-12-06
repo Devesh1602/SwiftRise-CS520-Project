@@ -16,4 +16,4 @@ huggingface_hub>=0.20
 # Notebook tooling
 ipykernel>=6.25
 jupyter>=1.0
-nbstripout>=0.7
+remotezip

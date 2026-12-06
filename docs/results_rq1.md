@@ -1,152 +1,119 @@
-# RQ1 Results: Specification Verbosity and Implementation Size
+# RQ1: spec size and structure vs code-change size and shape
+## 500-repo sample (earlier run) vs full SpecMine dataset (final run)
 
-**Project:** From Verbosity to Bloat: Mining Specification–Implementation Relationships  
-**Course:** CS520 Fall 2026 · MSR 2027 Mining Challenge (SpecMine)  
-**Dataset:** SpecMine v1.1, official 500-repository sample  
-**Analysis notebook:** `notebooks/01_rq1_spec_vs_code_changes.ipynb`
+Dataset: SpecMine, July 2026 snapshot (paper v1.0). Notebook `01_rq1_spec_vs_code_changes.ipynb`. Sample numbers come from the earlier run on the 500-repo sample (`outputs/`); full-data numbers from `outputs_full/`.
+Method (both runs): negative binomial regression of `n_code_files` and `code_churn` on `log(words)`, `log(1+stars)` and tool, repo-clustered standard errors; "adjusted" adds `log(1+n_specs)`. All statements are associations.
 
-## Research question
+**How to read this:** the sample is SpecMine's official 500-repo sample, which we used as a prototype and for the mid-project report; the full run is the whole dataset. The two are not independent replications, because the sample's 4,298 code-touching PRs are about 88% of the full 4,878 (the full run adds 580 PRs from 322 more repos). So the comparison shows how much the results move when the remaining repos are added, and whether the prototype conclusions survive.
 
-**RQ1: How is specification verbosity associated with the size of downstream code changes?**
+## Summary: what held and what moved
+| | Verdict |
+|---|---|
+| Longer specs go with bigger changes (unadjusted) | **Held**, almost identical (0.40 → 0.37 files, 0.49 → 0.44 churn). |
+| Most of it is the number of specs per PR | **Held**: adjusted coefficients are small and not significant in both runs. |
+| The association is a Spec Kit effect, not OpenSpec | **Held** (Spec Kit 0.47 → 0.40 files, 0.69 → 0.65 churn; OpenSpec about 0). |
+| Tool × length interaction significant | **Held**, a little weaker (p 0.014 → 0.024, 0.0015 → 0.004). |
+| Strongest when specs are unchanged since the PR | **Held** (churn 0.59 → 0.52, p < 0.0001 in both). |
+| Adjusted association in pooled and other subsets | **Weaker with more data**: the pooled adjusted churn coefficient fell from 0.225 (p = 0.063) to 0.136 (p = 0.23), and five subset results that were significant in the sample (single-spec files and churn, drop-top-1%-churn, exclude-archive-move churn, exclude-top-5 churn) are not in the full data. |
 
-This analysis examines PR-level associations between specification length and two implementation-size outcomes: the number of code files changed (`n_code_files`) and code churn (`code_add + code_del`). These are observational associations, not causal effects.
+Reading: the qualitative story is unchanged, but the sample slightly overstated the adjusted association outside the stable-spec subset. The pooled adjusted effect is small and not distinguishable from zero in the full data.
 
-## 1. Analysis population and descriptive profile
+## Population
+| | Sample | Full |
+|---|---|---|
+| Repositories with spec-touching PRs | 229 | 581 |
+| Analysed PRs | 5,316 | 5,971 |
+| Code-touching PRs (used here) / repos | 4,298 / 222 | 4,878 / 544 |
+| Tool groups (OpenSpec / Spec Kit / other) | 2,920 / 1,186 / 192 | 3,203 / 1,431 / 244 |
+| Share of PRs from the 10 largest repos | 31.5% | 27.8% |
 
-The extracted PR-level dataset contains **5,316 PRs across 229 repositories**. Of these, **4,298 PRs touch code**, spanning **222 repositories**. The primary RQ1 models use this code-touching population.
-
-| Measure | Mean | Median | Maximum |
-|---|---:|---:|---:|
-| Specification words per PR (`n_words`) | 5,606.70 | 2,046 | 350,831 |
-| Specifications per PR (`n_specs`) | 4.61 | 2 | 609 |
-| Code files changed (`n_code_files`) | 31.33 | 11 | 2,742 |
-| Lines added (`code_add`) | 2,271.46 | 606 | 252,121 |
-| Lines deleted (`code_del`) | 947.47 | 38 | 562,832 |
-| Code churn (`code_churn`) | 3,218.93 | 735 | 570,460 |
-
-The distributions are highly right-skewed. The variance of both count outcomes substantially exceeds their means (`n_code_files`: variance 13,098 versus mean 31.33; `code_churn`: variance 271,056,664 versus mean 3,218.93). This overdispersion motivates negative-binomial count models. The top 10 repositories contribute approximately **31.5%** of code-touching PRs, so models use repository-clustered standard errors. The sample is curated and star-selected, not representative of all repositories.
-
-## 2. Correlation analysis
-
-Spearman rank correlations show modest positive associations between specification features and implementation-size outcomes.
-
-| Specification feature | Code files changed | Code churn | Lines added | Lines deleted |
-|---|---:|---:|---:|---:|
-| Word count (`n_words`) | 0.275 | 0.278 | 0.274 | 0.214 |
-| Lines (`n_lines`) | 0.290 | 0.293 | 0.289 | 0.216 |
-| Headings (`n_headings`) | 0.246 | 0.241 | 0.238 | 0.207 |
-| List items (`n_list_items`) | 0.312 | 0.314 | 0.312 | 0.234 |
-| Code fences (`n_code_fences`) | 0.044 | 0.059 | 0.057 | 0.018 |
-| Checkboxes (`n_checkboxes`) | 0.056 | 0.067 | 0.062 | 0.003 |
-| “Shall” occurrences (`n_shall`) | 0.077 | 0.066 | 0.066 | 0.097 |
-
-List-item count has the strongest correlations in this set (ρ = 0.312 with files changed and ρ = 0.314 with churn). Code fences and checkboxes have very weak correlations. These are bivariate rank associations and do not account for PR or repository characteristics.
-
-**Figure 1.** Spearman correlation heatmap of specification features and implementation outcomes.  
-*Insert the saved heatmap from `outputs/`.*
-
-## 3. Negative-binomial regression: overall association
-
-Negative-binomial models were fitted to 4,298 code-touching PRs from 222 repositories. The predictor is log specification word count.
-
-| Outcome | Model | β for `log_words` | Clustered SE | p-value | IRR | Approx. change for 1% longer spec |
-|---|---|---:|---:|---:|---:|---:|
-| Code files changed | Baseline | 0.3996 | 0.0529 | <0.001 | 1.4912 | +0.3984% |
-| Code files changed | Adjusted for `log_n_specs` | 0.0937 | 0.0904 | 0.3002 | 1.0982 | +0.0933% |
-| Code churn | Baseline | 0.4897 | 0.0640 | <0.001 | 1.6318 | +0.4885% |
-| Code churn | Adjusted for `log_n_specs` | 0.2246 | 0.1215 | 0.0645 | 1.2519 | +0.2238% |
-
-The unadjusted models show positive associations between specification length and both outcomes. After controlling for the number of specifications per PR, the coefficients become smaller and are not statistically significant at the 0.05 level (files p = 0.3002; churn p = 0.0645).
-
-This attenuation matters because `n_words` is summed across all specifications associated with a PR and is mechanically related to `n_specs`. The adjusted model is best interpreted as a conditional/sensitivity analysis, not a causal adjustment. The number of specifications itself is positively associated with both outcomes in the adjusted models.
-
-## 4. Sensitivity analyses
-
-The sensitivity analysis evaluates whether the adjusted association is stable across alternative subsets. Values below are the `log_words` coefficients from the corresponding models.
-
-| Sample / sensitivity | N PRs | Repositories | Files β (SE) | Files p | Churn β (SE) | Churn p |
+## Descriptive profile (code-touching PRs)
+| Measure | Sample mean | Sample median | Sample max | Full mean | Full median | Full max |
 |---|---:|---:|---:|---:|---:|---:|
-| Primary adjusted model | 4,298 | 222 | 0.0937 (0.0904) | 0.3002 | 0.2246 (0.1215) | 0.0645 |
-| Stable specifications only | 2,516 | 213 | 0.3942 (0.0992) | 0.0001 | 0.5864 (0.1167) | <0.001 |
-| Drop top 1% of churn | 4,255 | 220 | 0.0743 (0.0795) | 0.3499 | 0.1592 (0.0832) | 0.0556 |
-| Single-specification PRs | 2,007 | 188 | 0.2396 (0.1219) | 0.0492 | 0.3619 (0.1627) | 0.0261 |
-| Exclude archive moves | 3,849 | 221 | 0.1286 (0.0843) | 0.1272 | 0.2743 (0.1091) | 0.0119 |
-| Fully linked specifications | 3,420 | 218 | 0.1387 (0.0972) | 0.1538 | 0.3324 (0.1208) | 0.0059 |
-| Exclude top five repositories | 3,407 | 217 | 0.1204 (0.0664) | 0.0696 | 0.2991 (0.0956) | 0.0018 |
+| Spec words per PR (`n_words`) | 5,606.7 | 2,046 | 350,831 | 5,317.2 | 1,978 | 350,831 |
+| Specs per PR (`n_specs`) | 4.61 | 2 | 609 | 4.57 | 2 | 609 |
+| Code files changed | 31.33 | 11 | 2,742 | 33.19 | 11 | 2,742 |
+| Lines added | 2,271.5 | 606 | 252,121 | 2,529.7 | 649.5 | 252,306 |
+| Lines deleted | 947.5 | 38 | 562,832 | 1,119.6 | 39 | 894,426 |
+| Code churn | 3,218.9 | 735 | 570,460 | 3,649.3 | 782.5 | 902,061 |
 
-The coefficient remains positive in every listed subset, but magnitude and significance vary. Churn is statistically significant in the single-specification, archive-move-excluded, fully linked, and top-five-repositories-excluded subsets; file-count results are less consistent. The stable-specification subset has larger positive coefficients for both outcomes.
+All distributions are strongly right-skewed, and the variance of both count outcomes far exceeds their means (sample: files variance 13,098 vs mean 31.3; churn variance 271 million vs mean 3,219; full run: files variance 14,093 vs mean 33.2; churn variance 435 million vs mean 3,649). This overdispersion is why we use negative binomial models. The sample is curated and star-selected, so it is not representative of all repositories.
 
-Differences in p-values across subsets do not, by themselves, establish statistically significant differences between coefficients. The samples also differ in composition and size. For single-specification PRs, `n_specs` is constant and cannot be estimated as a control; this row is a single-specification sensitivity analysis, not an adjusted model with an estimable `n_specs` coefficient.
+## Spearman correlation with code-change size (words, the main size feature)
+| | Sample | Full |
+|---|---|---|
+| words vs files / churn | 0.275 / 0.278 | 0.273 / 0.275 |
+| list items vs files / churn | 0.312 / 0.314 | 0.310 / 0.309 |
+| lines vs files / churn | 0.290 / 0.293 | 0.289 / 0.291 |
+| headings vs files / churn | 0.246 / 0.241 | 0.239 / 0.231 |
+| "shall", checkboxes, code fences vs files | 0.077, 0.056, 0.044 | 0.067, 0.052, 0.035 |
 
-## 5. Tool-specific models and interaction analysis
+Size features are moderately associated with change size; style features are barely associated. Identical in both runs.
 
-Only **Spec Kit** and **OpenSpec** have sufficient observations for tool-specific analysis.
+## Primary models (β on log words; clustered SE; p)
+| Outcome / model | Sample (n = 4,298; 222 repos) | Full (n = 4,878; 544 repos) |
+|---|---|---|
+| files, baseline | 0.399 (0.053); p < 0.001; IRR 1.49 | 0.372 (0.048); p < 0.001; IRR 1.45 |
+| files, + n_specs | 0.095 (0.090); p = 0.29 | 0.049 (0.081); p = 0.55 |
+| churn, baseline | 0.489 (0.064); p < 0.001; IRR 1.63 | 0.436 (0.059); p < 0.001; IRR 1.55 |
+| churn, + n_specs | 0.225 (0.121); p = 0.063 | 0.136 (0.114); p = 0.23 |
 
-| Tool | N PRs | Repositories | Outcome | β for `log_words` | SE | p-value | IRR |
-|---|---:|---:|---|---:|---:|---:|---:|
-| Spec Kit | 1,187 | 79 | Code files changed | 0.4674 | 0.1769 | 0.0082 | 1.5958 |
-| Spec Kit | 1,187 | 79 | Code churn | 0.6886 | 0.1775 | 0.0001 | 1.9910 |
-| OpenSpec | 2,920 | 135 | Code files changed | -0.0397 | 0.0783 | 0.6120 | 0.9611 |
-| OpenSpec | 2,920 | 135 | Code churn | -0.0012 | 0.1100 | 0.9911 | 0.9988 |
+A 1% longer spec goes with about 0.37% more files and 0.44% more churn in the full data (0.40% and 0.49% in the sample); IRRs are per e-fold (2.7×) increase in length. The number of specs is strongly associated with size in both runs (interaction model: 0.82 vs 0.81 for files).
 
-Pooled models with a `log_words × tool` interaction formally test whether the verbosity association differs by tool. The interaction sample contains **4,107 PRs across 210 repositories** (2,920 OpenSpec and 1,187 Spec Kit).
+## Sensitivity (adjusted for n_specs; β on log words, p in parentheses)
+| Subset | Sample run: files | Sample run: churn | Full: files | Full: churn |
+|---|---|---|---|---|
+| all code-touching PRs | 0.095 (0.29) | 0.225 (0.063) | 0.049 (0.55) | 0.136 (0.23) |
+| stable specs only | 0.394 (0.0001) | 0.586 (< 0.0001) | 0.346 (0.0002) | 0.515 (< 0.0001) |
+| drop top 1% churn | 0.076 (0.34) | 0.163 (0.048) | 0.058 (0.41) | 0.125 (0.10) |
+| single-spec PRs | 0.240 (0.049) | 0.362 (0.026) | 0.166 (0.16) | 0.257 (0.13) |
+| exclude archive-move PRs | 0.129 (0.12) | 0.274 (0.012) | 0.078 (0.31) | 0.180 (0.097) |
+| fully linked specs only | 0.140 (0.15) | 0.332 (0.006) | 0.099 (0.27) | 0.253 (0.039) |
+| exclude top 5 repos | 0.121 (0.066) | 0.299 (0.002) | 0.070 (0.25) | 0.187 (0.051) |
 
-| Outcome | Spec Kit × `log_words` interaction β | Clustered SE | p-value | 95% CI |
-|---|---:|---:|---:|---:|
-| Code files changed | 0.4654 | 0.1885 | 0.0136 | [0.0959, 0.8349] |
-| Code churn | 0.6548 | 0.2059 | 0.0015 | [0.2512, 1.0583] |
+Sizes (n) in the sample run: 4,298 / 2,516 / 4,255 / 2,007 / 3,849 / 3,420 / 3,407; in the full run: 4,878 / 2,981 / 4,829 / 2,344 / 4,417 / 3,901 / 3,987. Every adjusted coefficient is positive in both runs; all coefficients shrink in the full run except the stable-only subset, which stays large. We report all rows. (In the full run four churn fits first failed to converge; they were refitted with centred predictors and Poisson start values and are valid negative binomial fits.)
 
-Both interaction terms are positive and statistically significant. This indicates that the association between specification length and implementation size differs between Spec Kit and OpenSpec in this sample. The interaction is a difference in log-log slopes; it must not be described as Spec Kit producing 59% more files or 92% more churn in absolute terms.
+## Per tool (adjusted for n_specs)
+| | Sample files β (p) | Sample churn β (p) | Full files β (p) | Full churn β (p) |
+|---|---|---|---|---|
+| Spec Kit (n 1,186 / 1,431; repos 79 / 204) | 0.468 (0.008) | 0.688 (0.0001) | 0.396 (0.020) | 0.654 (0.0007) |
+| OpenSpec (n 2,920 / 3,203; repos 135 / 295) | -0.040 (0.61) | -0.001 (0.99) | -0.071 (0.33) | -0.071 (0.47) |
 
-**Figure 2.** Model-predicted code files changed and code churn by specification length, with separate curves for OpenSpec and Spec Kit. Predictions hold other model covariates at their median values; shaded bands show 95% confidence intervals.  
-*Insert `outputs/rq1_tool_interaction_plot.png`.*
+Spec Kit's repo base grows from 79 to 204 repos in the full run, so the tool-level estimate is now better supported.
 
-Tool-specific results are observational. Tool choice may be associated with repository, task, team, or project characteristics not fully captured by the model.
+## Tool × length interaction
+| | Sample (n = 4,106; 210 repos) | Full (n = 4,634; 495 repos) |
+|---|---|---|
+| files | 0.467 (p = 0.0136); IRR ratio 1.59 | 0.401 (p = 0.024); IRR ratio 1.49 |
+| churn | 0.656 (p = 0.0015); IRR ratio 1.93 | 0.625 (p = 0.004); IRR ratio 1.87 |
 
-## 6. File composition by specification-length quintile
+## Shape of the change by spec-length quintile (mean files per PR; Q1 = shortest)
+| | Q1 | Q2 | Q3 | Q4 | Q5 |
+|---|---|---|---|---|---|
+| Sample: total | 13.1 | 19.7 | 28.4 | 30.7 | 54.7 |
+| Full: total | 15.5 | 21.8 | 31.5 | 30.6 | 56.7 |
+| Sample: modified / added share | 73% / 24% | | | | 53% / 35% |
+| Full: modified / added share | 67% / 28% | | | | 51% / 38% |
 
-The descriptive analysis compares mean added, modified, and removed code files per PR across specification-word-count quintiles.
+Both runs show the same pattern: files rise with length (not strictly monotone: Q3 to Q4 is flat), and longer specs shift the mix from modified files toward added files.
 
-| Word-count quintile | Added files / PR | Modified files / PR | Removed files / PR | Total files / PR |
-|---|---:|---:|---:|---:|
-| Q1 (shortest) | 3.11 | 9.59 | 0.37 | 13.07 |
-| Q2 | 5.45 | 12.82 | 1.40 | 19.67 |
-| Q3 | 7.87 | 19.49 | 1.07 | 28.43 |
-| Q4 | 9.86 | 17.84 | 2.95 | 30.65 |
-| Q5 (longest) | 19.18 | 28.88 | 6.59 | 54.65 |
+## How to read these results
+- **Adjustment matters.** `n_words` is summed over all specs linked to a PR, so it is mechanically related to `n_specs`. The adjusted model is a conditional sensitivity analysis, not a causal adjustment; the number of specs is itself positively associated with both outcomes.
+- **Single-spec PRs:** `n_specs` is constant there, so that row is a subset analysis, not a model with an estimable `n_specs` control.
+- **Subset p-values are not tests of differences.** A coefficient being significant in one subset and not in another does not show that the subsets differ; the samples also differ in size and composition.
+- **The interaction is a difference in log-log slopes.** Do not describe it as Spec Kit "producing 49% more files or 87% more churn" in absolute terms. Predictions hold other covariates at their medians, and shaded bands are confidence intervals for the mean response, not prediction intervals for individual PRs.
+- **Changed files measure implementation size or breadth.** A larger count is not evidence that extra files were unnecessary or that an agent exceeded its spec.
+- **Quintile pattern:** mean files rise with spec length but not strictly in every component (modified files dip from Q3 to Q4 in both runs). These are per-PR averages, not shares of all changes.
 
-PRs in Q5 changed an average of **54.65 code files**, compared with **13.07** in Q1 (about 4.18 times as many). Modified files are the largest component in every quintile. The pattern generally increases, but is not strictly monotonic for every component: mean modified files decline from Q3 to Q4.
+## Figures
+Fig. 1 Spearman heatmap (`rq1_spearman.png`); Fig. 2 model-predicted files and churn by spec length, per tool (`rq1_tool_interaction_plot.png`); Fig. 3 stacked bars of added / modified / removed files by quintile (`rq1_composition.png`). Sample versions are in `outputs/`, full-run versions in `outputs_full/`.
 
-These are descriptive per-PR averages, not percentages of all file changes, and they do not establish that verbosity causes a larger footprint.
+## Limitations
+- Associations only; the number of specs per PR confounds length; other confounders are possible.
+- PRs from one repository are correlated (top 10 repos = 27.8%); clustered SEs reduce but do not remove this.
+- A PR touching several tools is assigned its most common spec tool (13 PRs). Only Spec Kit and OpenSpec have enough PRs for per-tool results.
+- The sample is curated and star-selected, not random; the full dataset covers only the 581 repositories with spec-touching PRs, not all repositories.
+- About 11% of spec rows in the sample could not be linked to spec text (specs deleted or reorganised before the snapshot); failures may be systematic.
+- All analysed PRs are merged, so merge status is not a control.
 
-**Figure 3.** Added, modified, and removed code files by specification-length quintile.  
-*Insert the saved stacked-bar chart from `outputs/`.*
-
-## 7. Main findings
-
-1. Specification word count and structural features have modest positive Spearman associations with implementation size; list-item count has the strongest correlation among the examined features.
-2. In unadjusted negative-binomial models, longer specifications are positively associated with both the number of code files changed and code churn.
-3. Controlling for the number of specifications per PR substantially attenuates the overall verbosity coefficients; neither adjusted primary coefficient reaches the 0.05 significance threshold.
-4. Sensitivity analyses retain positive coefficients, but effect sizes and significance vary. Churn is more consistently associated with verbosity than file count in several restricted samples.
-5. Tool interaction models show statistically significant differences between Spec Kit and OpenSpec in the verbosity slopes for both code files changed and code churn.
-6. The longest specification-length quintile has a substantially larger descriptive implementation footprint than the shortest quintile; modified files are the largest component in every quintile.
-7. Overall, evidence supports an association between specification verbosity and implementation size, but the strength of that association depends on the number of specifications per PR, sample restrictions, and tool family.
-
-## 8. Limitations and interpretation cautions
-
-- **Observational design:** specification length may proxy for task complexity, project size, or other unobserved factors. No causal conclusion is warranted.
-- **Curated sample:** the 500-repository sample is not a random or representative sample of all repositories.
-- **Repository clustering:** clustered standard errors address within-repository dependence in the fitted models, but do not remove all confounding.
-- **Specification aggregation:** `n_words` is aggregated across the specifications linked to a PR and is related to `n_specs`. The attenuation after adding `n_specs` is important.
-- **Traceability and coverage:** approximately 11% of specification rows could not be linked to specification text in the snapshot. Link failures may be systematic, for example when specifications were deleted or reorganized.
-- **Tool coverage:** per-tool conclusions are limited to Spec Kit and OpenSpec because other tools have too few observations for stable separate estimates.
-- **No scope-creep inference:** a larger number of changed files is an implementation-size/breadth observation, not evidence that additional files were unnecessary or that an agent exceeded its specification.
-- **Confidence bands:** the shaded regions in the interaction figure are confidence intervals for the estimated mean response, not prediction intervals for individual PRs.
-
-## 9. Reproducibility checks before submission
-
-- Confirm that saved figures in `outputs/` match the final notebook run and update figure paths above if filenames differ.
-- Confirm the single-specification sensitivity row is labelled as a subset model where `n_specs` is constant, not as a model estimating an `n_specs` adjustment.
-- Preserve repository-clustered standard errors and report sample sizes and repository counts alongside estimates.
-- Use “associated with”; avoid causal wording such as “causes,” “leads to,” or “produces.”
-- This report summarizes the current 500-repository sample analysis. If the team later switches to the full SpecMine dataset, rerun the analysis and distinguish full-dataset results from these sample-development results.
+Files (full run, `outputs_full/`): `rq1_spearman.csv/.png`, `rq1_primary_models.csv`, `rq1_sensitivity.csv`, `rq1_per_tool_models.csv`, `rq1_tool_interaction_plot.png`, `rq1_composition.csv/.png`. Sample-run files are in `outputs/`.
