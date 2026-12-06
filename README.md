@@ -1,163 +1,103 @@
-# SwiftRise-CS520-Project
-**From Verbosity to Bloat: Mining Specification → Implementation Relationships**
-CS520 Fall 2026 · MSR 2027 Mining Challenge (SpecMine)
+# From Verbosity to Bloat: Mining Specification → Implementation Relationships
 
-Team: Devesh Singh · Gargi Rane · Nia Sanjeev · Omkar Phadke
+**SwiftRise** · CS520 Fall 2026 · MSR 2027 Mining Challenge (SpecMine)
+Devesh Singh · Gargi Rane · Nia Sanjeev · Omkar Phadke
 
-Original SpecMine dataset git link:https://github.com/shyamagarwal13/specmine-official
+Spec-driven development (SDD) tools such as **OpenSpec** and **Spec Kit** ask developers to write a specification before an AI coding agent writes the code. We use the **SpecMine** dataset to ask whether longer, more detailed specifications are associated with bigger code changes ("verbosity" vs "bloat"). Everything here is an **association, not a causal effect**.
 
-## Research questions
-- **RQ1** How are spec files (size, structure) associated with the size and shape of downstream code changes (files added / modified / removed, additions, deletions, churn)?
-- **RQ2a** Is the verbosity → footprint relationship nonlinear, and do longer specs touch extra files beyond the code they reference?
-- **RQ2b** Which words in a spec are associated with the largest code changes? (regex tokenization → word × code-change dataset)
+## Research questions and headline findings
 
-All results are **associations, not causal effects**. Say "associated with", never "causes".
+We first prototyped on SpecMine's official **500-repo sample** (229 repositories with spec-touching PRs, 5,316 PRs; 4,298 change code in 222 repos), then reran everything on the **full dataset** (581 repositories, 5,979 distinct spec-touching pull requests; 5,971 analysed, 4,878 of them change code in 544 repos). Each cell below reads **sample → full**. The sample is largely contained in the full data, so this shows how stable the prototype results were, not an independent replication. Details: [`docs/results_rq1.md`](docs/results_rq1.md), [`results_rq2a.md`](docs/results_rq2a.md), [`results_rq2b.md`](docs/results_rq2b.md).
 
-## Status
-| Notebook | Status | Owner |
+| | Question | What we found |
 |---|---|---|
-| `00_setup_and_extract.ipynb` | **Done** (Nia). Everyone runs it once, nobody edits it. | Nia |
-| `01_rq1_spec_vs_code_changes.ipynb` | To do | ___ |
-| `02_rq2a_nonlinearity_breadth.ipynb` | To do (+ manual validation sample) | ___ |
-| `03_rq2b_word_analysis.ipynb` | To do | ___ |
-| Write-up (results + limitations) | To do | ___ |
+| **RQ1** | How are spec size/structure associated with the size and shape of code changes? | A 1% longer spec goes with about **0.40% → 0.37%** more code files and **0.49% → 0.44%** more churn (negative binomial, repo-clustered SEs, p < 0.001 in both runs). Most of that comes from PRs that touch **more specs**: after adjusting for the number of specs it falls to 0.09 → 0.05 (p = 0.29 → 0.55) for files and 0.23 → 0.14 (p = 0.063 → 0.23) for churn, so the adjusted churn association that was borderline in the sample is not distinguishable from zero in the full data. The association is concentrated in **Spec Kit** (files 0.47 → 0.40, churn 0.69 → 0.65, all p ≤ 0.02) and absent for OpenSpec (about 0 → −0.07, n.s.); the tool × length interaction is significant in both (p = 0.014 → 0.024 files, 0.0015 → 0.004 churn). Among PRs whose specs are unchanged since the PR, the adjusted association stays clear (files 0.39 → 0.35, churn 0.59 → 0.52, p < 0.001 in both). Mean files changed rise from about 13 → 15 (shortest spec quintile) to 55 → 57 (longest). |
+| **RQ2a** | Is the relationship nonlinear, and do longer specs touch extra files beyond those they name? | Evidence for nonlinearity is weak and depends on the model: a GAM beats a linear fit on log outcomes in both runs, but in the count model with controls a spline adds nothing (LR p = 0.67 → 0.21 churn, 0.09 → 0.51 files). For the PRs with measurable references (1,854 PRs/129 repos → 2,051 PRs/261 repos, **99% OpenSpec**), the median hit rate is 0.94 → 0.94 and a median of 5 → 6 changed files per PR is not named by the spec (about 55% → 56% of changed files). Spec length is not associated with extra files after controlling for the number of referenced files and specs (p = 0.77 → 0.90). An exploratory change point near 6,700 → 5,400 words needs confirming. |
+| **RQ2b** | Which spec words are associated with the largest code changes? | After adjusting for length, tool and stars, words such as *rollback, rpc, versioned, backoff, frameworks, utilities* go with larger changes and *prose, taxonomy, pin, pinned, bump, framing* with smaller ones in both runs (FDR q < 0.05; 15 of 15 → 14 of 15 top words robust to a repo-clustered bootstrap; 11 of the sample's top-15 are in the full run's top-25). The pattern replicates across random repo splits in the full run (median Spearman ρ ≈ 0.26; about 80% of a half's top-25 words keep their sign in the other half), but **individual words are unstable** and several low-lift words come mostly from a single repository, so treat them as examples, not findings. 1,323 units/159 repos → 1,595 units/331 repos. |
 
----
+Full tables and figures are in [`outputs_full/`](outputs_full/) (sample run: [`outputs/`](outputs/)). Every notebook is committed with its outputs, so results can be read without rerunning.
 
-## Getting started (everyone, once)
+## Limitations (please read)
+- **RQ2a is effectively an OpenSpec result.** Only OpenSpec specs list the code files they expect; the dataset's link table has almost none for Spec Kit (1,715 code links across all Spec Kit specs).
+- PRs are not independent: the top 10 repositories supply 28% of PRs. We use repo-clustered standard errors and bootstrap throughout.
+- About 11% of spec-file rows in PRs cannot be linked to spec text (specs deleted or moved before the snapshot).
+- A PR touching several tools is assigned its most common spec tool (13 PRs).
+- All analysed PRs are merged (`is_merged` = 1 for all), so merge status is not a usable control.
 
-**0. Prerequisites:** Python 3.10+, **Git** (`git --version` must work), VS Code with the **Python** and **Jupyter** extensions, and acceptance of the GitHub invitation to this private repo.
+## Data
+**SpecMine, version 1.0 (released Aug 26, 2026; July 2026 snapshot).** Zenodo DOI for this version [10.5281/zenodo.22102780](https://doi.org/10.5281/zenodo.22102780) (the all-versions DOI 10.5281/zenodo.22102779 always resolves to the latest version); Parquet mirror [`ShyAgarwal/specmine`](https://huggingface.co/datasets/ShyAgarwal/specmine) on Hugging Face; GitHub [`shyamagarwal13/specmine-official`](https://github.com/shyamagarwal13/specmine-official). Nothing large is stored in this repository. The tables are read directly from Hugging Face by DuckDB, and only the spec text (about 1 GB) is fetched separately from Zenodo.
 
-**1. Clone and set up**
+The local database contains commit author names and logins from the dataset. It is git-ignored; never commit it or export those columns.
+
+## Reproduce the results
+Needs Python 3.10, VS Code with the Jupyter extension, an internet connection and about 4 GB of free disk.
+
 ```powershell
 git clone https://github.com/NiaSanjeev/SwiftRise-CS520-Project.git
 cd SwiftRise-CS520-Project
-Get-ChildItem -Recurse | Unblock-File        # Windows: clears the "downloaded from internet" flag
-.\scripts\setup.ps1                          # creates .venv, installs packages, kernel, nbstripout
+.\scripts\setup.ps1                 # macOS/Linux: bash scripts/setup.sh  (creates .venv, installs requirements)
 ```
-macOS/Linux: `bash scripts/setup.sh`.
-If PowerShell still blocks scripts: `powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1`.
+Open the project in VS Code and select the `.venv` kernel, then:
 
-**2. Open VS Code on the project folder** → open any notebook → **Select Kernel → Python Environments → `.venv`** (if it is missing: `Ctrl+Shift+P` → *Developer: Reload Window*).
+1. Run `notebooks/00_setup_and_extract_full.ipynb` cell by cell, top to bottom. It builds `specmine_full.duckdb` (about 1.2 GB) and `outputs_full/pr_df.parquet`. Its first loader cell deletes and rebuilds the database, so do not rerun it later. **Close this notebook's kernel when done** (it holds the database lock).
+2. Fetch and load the spec text (needed for RQ2b only):
+   ```powershell
+   python scripts/fetch_specs.py     # about 1 GB from Zenodo, a few minutes
+   python scripts/load_specs.py
+   ```
+3. Run `01_rq1_spec_vs_code_changes.ipynb`, `02_rq2a_nonlinearity_breadth.ipynb`, `03_rq2b_word_analysis.ipynb` in order. Results go to `outputs_full/`.
 
-**3. Build your own local copy of the data (run notebook 00 once)**
-The data, the DuckDB database and `outputs/*.parquet` are **not in git** (too big / machine-specific), so every person builds their own.
+`config.py` has one switch, `USE_FULL` (default on). Set the environment variable `SPECMINE_USE_FULL=0` to select the older 500-repo sample run (`outputs/`), which needs `data/official/`.
 
-1. Open `notebooks/00_setup_and_extract.ipynb`.
-2. Run the cells **one by one top to bottom**. **Do not use "Run All"**: the last cell closes the database connection.
-3. Expect this (it should match):
-   - `288,267 pr_file rows -> 287,117 after de-duplication`
-   - `23,488 (PR, spec) pairs ... 22,515 exact-path, 973 via archive-normalised path`
-   - `pr_df` shape `(5316, 33)`, share touching code `0.809`
-   - `RQ2b sample ... 1323 PRs from 159 repos`
-4. Run the **last cell (`con.close()`)**, then **close that notebook's kernel** (or restart VS Code). Notebooks 01-03 open the database read-only and fail if 00 still holds it.
+Check: notebook 00 should report 470,795 spec files, 780,335 spec commits, 468,307 feature rows, 5,992 PR-tool records and 581 repositories. If your numbers differ, stop and open an issue.
 
-If the numbers differ, stop and tell the team before analysing anything.
-
----
-
-## Daily workflow (read this before you touch anything)
-```powershell
-git checkout main
-git pull                                   # always pull first
-git checkout -b rq1-models                 # one branch per task; name it after your work
-# ... work in YOUR notebook ...
-git add notebooks/01_rq1_spec_vs_code_changes.ipynb outputs/*.csv outputs/*.png
-git commit -m "RQ1: NB models and sensitivity table"
-git push                                   # first push sets upstream automatically
+## Repository layout
 ```
-Then open a **Pull Request** into `main` on GitHub, ask a teammate to review, and merge.
+config.py              shared paths, column names, filters (one switch: USE_FULL)
+requirements.txt
+notebooks/             00_setup_and_extract_full · 01 RQ1 · 02 RQ2a · 03 RQ2b
+                       (00_setup_and_extract is the earlier 500-repo version)
+scripts/               setup · fetch_specs.py · load_specs.py · peek_specs.py
+outputs_full/          final results: .csv, .png, small .parquet
+outputs/               results of the earlier 500-repo sample run
+docs/                  decisions.md (every filter and definition) · results_*.md
+```
 
-Rules (full version in `CONTRIBUTING.md`):
-1. **One owner per notebook.** Need a change in someone else's notebook? Ask them, or open a PR.
-2. **Never edit notebook 00.** If something in it is wrong, tell Nia (or open an issue).
-3. Fix column names or filters in **`config.py`** via a PR, never inside a notebook, and announce it.
-4. Log every analysis decision (filter, threshold, definition) in **`docs/decisions.md`**.
-5. Commit small results only (`.csv`, `.png`). Never commit `data/`, `*.duckdb`, or large `.parquet` files.
-6. `nbstripout` strips notebook outputs on commit (installed by the setup script). Outputs you want to keep must be saved as files in `outputs/` or pasted into the write-up.
+## Team contributions
+| Member | Work | Where |
+|---|---|---|
+| Nia Sanjeev | Initial project setup; full-dataset integration (Hugging Face/DuckDB loading, spec-text fetch from Zenodo, full-run configuration and the sample/full switch); rerun of all analyses on the full dataset; README and docs | `notebooks/00_setup_and_extract_full.ipynb`, `config.py`, `scripts/` (`setup`, `fetch_specs.py`, `load_specs.py`, `peek_specs.py`), `docs/`, `README.md` |
+| Devesh Singh | RQ1: spec size and structure vs size and shape of code changes (correlations, negative binomial models, per-tool models, tool interaction, sensitivity checks, change composition) | `notebooks/01_rq1_spec_vs_code_changes.ipynb`, `docs/results_rq1.md` |
+| Omkar Phadke | RQ2a: nonlinearity (GAM, change points, count-model spline test) and extra-file breadth beyond the files a spec names | `notebooks/02_rq2a_nonlinearity_breadth.ipynb`, `docs/results_rq2a.md` |
+| Gargi Rane | RQ2b: word-level associations with code-change size (vocabulary, adjusted word lift, bootstrap, elastic net, stability checks) | `notebooks/03_rq2b_word_analysis.ipynb`, `docs/results_rq2b.md` |
 
----
-
-## What the data looks like
-Built by notebook 00 from the 500-repo SpecMine sample (v1.x). One row per PR in `outputs/pr_df.parquet` (`pr_df`, 5,316 PRs, 229 repos).
-
-| Column(s) | Meaning |
-|---|---|
-| `repo`, `pr`, `tool` | PR identity; `tool` = majority SDD tool of the PR's specs |
-| `n_code_files`, `n_added`, `n_modified`, `n_removed`, `n_renamed` | Code files changed (lockfiles/vendored/minified removed via `GEN_RE`) |
-| `code_add`, `code_del`, `code_churn` | Lines added / deleted / total on those files |
-| `*_raw` | Same without the generated-file filter (sensitivity checks) |
-| `n_specs`, `n_spec_rows`, `link_rate` | Specs linked to the PR; **`link_rate` = 1.0 means every spec file in the PR was linked to its text** |
-| `share_renamed` | Share of the PR's specs that were only renamed (≥0.5 ≈ OpenSpec archive-move PR) |
-| `all_stable` | Spec text unchanged since the PR (single commit or added in this PR) |
-| `n_words`, `n_lines`, `n_headings`, `n_code_fences`, `n_list_items`, `n_checkboxes`, `n_shall`, `has_ears`, `has_gherkin` | Spec features, **summed/maxed over the PR's specs** |
-| `stars`, `lang`, `merged`, `touches_code` | Repo/PR context |
-
-Key facts to keep in mind (all in `docs/decisions.md`):
-- `pr_files` stores a PR once **per tool**, so notebook 00 de-duplicates it. Always use the `pr_files_dedup` view, never `all_pr_files`, for file-level queries.
-- **All PRs are merged** (`merged` = 1 everywhere), so it is not a usable control.
-- Spec text lives in the `spec_contents` table (from `specs.jsonl.gz`), not in `spec_files`.
-- ~11% of spec rows could not be linked (specs deleted/reorganised before the snapshot); this is a limitation, not noise.
-- Usable populations: 4,298 PRs touch code; **1,323** PRs for the word analysis (single spec, stable, fully linked, not an archive move; 904 Spec Kit, 355 OpenSpec, other tools < 30).
-- Only **Spec Kit and OpenSpec** have enough PRs for per-tool results. Pool the rest as "other".
-- PRs from one repo are not independent: the top 10 repos supply 31% of PRs. Use the clustered models / bootstrap already in the notebooks.
-
----
-
-## Notebook instructions
-
-Always start a notebook the same way: pull `main`, make your branch, select the `.venv` kernel, run the first (header) cell, then continue. Each notebook loads `outputs/pr_df.parquet` and opens `specmine.duckdb` read-only, so **notebook 00 must have been run on your machine and its kernel closed.**
-
-### Notebook 01: RQ1 spec features vs code changes
-Run it top to bottom, then:
-- [ ] Record the Spearman heatmap and the negative-binomial coefficient on `log_words` (for `n_code_files` and `code_churn`), including the "1% longer spec ≈ x% change" line.
-- [ ] Compare the **sensitivity table** (baseline / stable only / drop top 1% / single-spec / exclude archive-move / fully linked). Does the sign and size of the coefficient hold? Report it either way.
-- [ ] Add **`n_specs`** as a control and re-fit (long specs may just mean many specs).
-- [ ] Add a "drop the 5 biggest repos" check and per-tool fits for Spec Kit and OpenSpec.
-- [ ] Interpret the added / modified / removed composition by spec-length quintile ("altering the files").
-- [ ] Save figures to `outputs/` and write 5-8 bullet findings in `docs/results_rq1.md`.
-
-### Notebook 02: RQ2a nonlinearity and breadth
-- [ ] Compare linear / quadratic / GAM / change-point fits (AIC, R²) for churn **and** file count; report the change-point (in words) and the log-log slope before/after.
-- [ ] Breadth: check that the `spec_links` columns in `config.py` (`ln_spec`, `ln_rel`, `ln_target`) are right (the cell prints OK/MISSING). Report coverage: how many PRs have measurable references (mostly OpenSpec).
-- [ ] Report `hit_rate` and `extra_files`, and how they relate to spec length.
-- [ ] **Manual validation (required for the paper):** open `outputs/manual_validation_sample.csv` and label ~50-100 PRs (stratified by tool): for each "extra" changed file, necessary / not necessary / unclear. Agree a labelling guide first and have two people label ~20 PRs to check agreement. Extra files are **breadth, not proof of scope creep**.
-- [ ] Write findings in `docs/results_rq2a.md`.
-
-### Notebook 03: RQ2b word analysis
-- [ ] Run the **tokenization cell once** (slow; saves `outputs/spec_tokens.parquet`, which is gitignored).
-- [ ] Look at the **adjusted lift** tables (top and bottom words, q < 0.05), the elastic-net words, and the bootstrap table (`robust` = CI above 0).
-- [ ] Sanity-check for **repo-specific or template vocabulary**: if top words look like project names or tool boilerplate, raise `MIN_REPOS`, add a per-repo cap, or rerun within one tool, and log the change in `decisions.md`.
-- [ ] Interpret the four relationships: implementation vs intent vocabulary, word → file-extension heatmap, verb semantics (add/create vs remove/refactor), raw length vs unique vocabulary ("verbosity vs bloat").
-- [ ] Remember the three rankings: total churn is frequency-driven; **adjusted lift is the primary result**.
-- [ ] Write findings in `docs/results_rq2b.md`.
-
----
+## Contributing
+Workflow, branching and notebook-ownership rules are in [`CONTRIBUTING.md`](CONTRIBUTING.md). Analysis decisions (filters, thresholds, definitions) are logged in [`docs/decisions.md`](docs/decisions.md).
 
 ## Troubleshooting
 | Problem | Fix |
 |---|---|
-| "running scripts is disabled" / "not digitally signed" | `Get-ChildItem -Recurse \| Unblock-File`, or `powershell -ExecutionPolicy Bypass -File .\scripts\setup.ps1` |
-| `git is not recognized` | Install Git for Windows, **restart VS Code** |
-| `.venv` not in the kernel list | `Developer: Reload Window`; or `.\.venv\Scripts\python.exe -m ipykernel install --user --name swiftrise` |
-| `Connection already closed` | You ran the `con.close()` cell; reopen with `con = get_con(read_only=False)` in 00, or restart the kernel |
-| Lock / "could not set lock" error in 01-03 | Notebook 00's kernel is still open; close it |
-| `pr_df.parquet` not found | You have not run notebook 00 on your machine yet |
-| `MISSING -> [...]` in a check cell | A column name differs: fix `config.py`, restart kernel, rerun |
-| Huge notebook diff in `git status` | `nbstripout` not installed in your clone: `.\.venv\Scripts\nbstripout.exe --install` |
-| Merge conflict in a notebook | Stop; you edited someone else's notebook. Ask the owner, or keep one version and redo your edit |
+| "could not set lock" in notebooks 01-03 | Notebook 00's kernel is still open; close it |
+| `pr_df.parquet` not found | Run notebook 00 first |
+| `MISSING -> [...]` in a check cell | A column name differs: fix `config.py`, restart the kernel, rerun |
+| A notebook hangs on its first cell | Restart the kernel; make sure no other Python process holds `specmine_full.duckdb` |
+| `.venv` not in the kernel list | `Developer: Reload Window` in VS Code |
 
-## Repo layout
-```
-config.py            shared paths, column names, filters (edit here, via PR)
-requirements.txt
-notebooks/           00 (done) · 01 · 02 · 03
-outputs/             results (.csv/.png committed); big parquet ignored
-data/                NOT committed (see data/README.md)
-docs/decisions.md    every filter/definition (keep updated)
-docs/results_*.md    findings per RQ
-scripts/             setup.ps1 · setup.sh
-```
+## Citation
+If you use this analysis, please cite the SpecMine dataset paper and the Zenodo record (version 1.0, DOI 10.5281/zenodo.22102780, July 2026 snapshot).
 
-## Data and citation
-SpecMine (MSR 2027 Mining Challenge): Zenodo DOI 10.5281/zenodo.22102779 · GitHub mirror `shyamagarwal13/specmine-official` · Parquet mirror `ShyAgarwal/specmine` on Hugging Face. Record the exact version used in `docs/decisions.md` and cite the dataset paper.
+```bibtex
+@inproceedings{specmine2027,
+  author    = {Agarwal, Shyam and Singhal, Anmol and Breaux, Travis and Vasilescu, Bogdan},
+  title     = {SpecMine: A Large-Scale Corpus of Spec-Driven Development Artifacts},
+  year      = {2027},
+  publisher = {IEEE},
+  address   = {Piscataway, NJ, USA},
+  url       = {https://arxiv.org/abs/2608.25202},
+  doi       = {10.48550/arXiv.2608.25202},
+  booktitle = {Proceedings of the 24th International Conference on Mining Software Repositories},
+  pages     = {To Appear},
+  location  = {Dublin, Ireland},
+  series    = {MSR '27}
+}
+```

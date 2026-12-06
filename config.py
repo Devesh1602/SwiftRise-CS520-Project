@@ -4,17 +4,22 @@ EVERY team member imports this file from the notebooks (`from config import *`).
 If you discover a wrong column name, fix it HERE, commit, and tell the team.
 """
 from pathlib import Path
+import os
 
 # ----------------------------------------------------------------- paths
 ROOT = Path(__file__).resolve().parent
+# ---- ONE switch. False = 500-repo GitHub sample; True = full SpecMine (Hugging Face Parquet mirror, read in place).
+# Full runs use a separate database and output folder, so the sample results are never overwritten.
+USE_FULL = os.environ.get("SPECMINE_USE_FULL", "1") != "0"   # default: full dataset; set SPECMINE_USE_FULL=0 for the old 500-repo sample
+HF_BASE = "hf://datasets/ShyAgarwal/specmine"   # full Parquet mirror, queried remotely by DuckDB (no bulk download)
 DATA = ROOT / "data"            # gitignored: each person downloads their own copy
-OUT = ROOT / "outputs"          # small result files (csv/png) are committed; big parquet is not
-DB = ROOT / "specmine.duckdb"   # gitignored: local, single-writer database
+OUT = ROOT / ("outputs_full" if USE_FULL else "outputs")   # small result files (csv/png) are committed; big parquet is not
+DB = ROOT / ("specmine_full.duckdb" if USE_FULL else "specmine.duckdb")   # gitignored: local, single-writer database
 SEED = 520
 
 # ----------------------------------------------------------------- data source
-USE_FULL = False                # False = 500-repo GitHub sample (develop here); True = full Hugging Face Parquet mirror
 # Folder holding the tables. After reading data/official/README.md you may need to point this at a sub-folder.
+# Full run: data/hf/ only needs to hold specs.jsonl.gz (spec text, RQ2b). Everything else is read from HF_BASE.
 SOURCE_DIR = DATA / ("hf" if USE_FULL else "official")
 
 # ----------------------------------------------------------------- column names (GUESSES from the paper; verify!)
@@ -54,7 +59,7 @@ CFG = dict(
     # --- spec_links (for RQ2a breadth) ---
     ln_spec="spec_url_sha16",
     ln_rel="rel",
-    ln_target="target",                 # confirmed in spec_links
+    ln_target="target" if USE_FULL else "target_path",   # the full mirror calls it 'target'
 )
 
 # Files excluded from "code change" counts: lockfiles, vendored, minified, snapshots

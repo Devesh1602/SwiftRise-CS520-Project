@@ -1,23 +1,18 @@
-# Environments
+# Local data and databases (the DuckDB contains commit author names/logins: never commit)
+specmine_full.duckdb
+specmine.duckdb
+*.duckdb
+*.duckdb.wal
+data/hf/
+data/official/
+
+# Environments and caches
 .venv/
-venv/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+.vscode/
 
-# Data & databases (large / local; everyone downloads their own)
-data/*
-!data/README.md
-*.duckdb
-*.duckdb.wal
-
-# Big intermediate files (regenerate via notebooks). Small csv/png results ARE committed.
-outputs/*.parquet
-outputs/spec_tokens.parquet
-outputs/word_change.parquet
-
-# OS / editors
+# OS files
 .DS_Store
 Thumbs.db
-.vscode/*
-!.vscode/settings.json
