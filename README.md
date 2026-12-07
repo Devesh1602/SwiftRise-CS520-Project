@@ -17,7 +17,7 @@ We first prototyped on SpecMine's official **500-repo sample** (229 repositories
 
 Full tables and figures are in [`outputs_full/`](outputs_full/) (sample run: [`outputs/`](outputs/)). Every notebook is committed with its outputs, so results can be read without rerunning.
 
-## Limitations (please read)
+## Limitations
 - **RQ2a is effectively an OpenSpec result.** Only OpenSpec specs list the code files they expect; the dataset's link table has almost none for Spec Kit (1,715 code links across all Spec Kit specs).
 - PRs are not independent: the top 10 repositories supply 28% of PRs. We use repo-clustered standard errors and bootstrap throughout.
 - About 11% of spec-file rows in PRs cannot be linked to spec text (specs deleted or moved before the snapshot).
@@ -73,15 +73,6 @@ docs/                  decisions.md (every filter and definition) · results_*.m
 
 ## Contributing
 Workflow, branching and notebook-ownership rules are in [`CONTRIBUTING.md`](CONTRIBUTING.md). Analysis decisions (filters, thresholds, definitions) are logged in [`docs/decisions.md`](docs/decisions.md).
-
-## Troubleshooting
-| Problem | Fix |
-|---|---|
-| "could not set lock" in notebooks 01-03 | Notebook 00's kernel is still open; close it |
-| `pr_df.parquet` not found | Run notebook 00 first |
-| `MISSING -> [...]` in a check cell | A column name differs: fix `config.py`, restart the kernel, rerun |
-| A notebook hangs on its first cell | Restart the kernel; make sure no other Python process holds `specmine_full.duckdb` |
-| `.venv` not in the kernel list | `Developer: Reload Window` in VS Code |
 
 ## Citation
 If you use this analysis, please cite the SpecMine dataset paper and the Zenodo record (version 1.0, DOI 10.5281/zenodo.22102780, July 2026 snapshot).
