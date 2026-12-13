@@ -68,8 +68,8 @@ docs/                  decisions.md (every filter and definition) · results_*.m
 |---|---|---|
 | Nia Sanjeev | Initial project setup; full-dataset integration (Hugging Face/DuckDB loading, spec-text fetch from Zenodo, full-run configuration and the sample/full switch); rerun of all analyses on the full dataset; README and docs | `notebooks/00_setup_and_extract_full.ipynb`, `config.py`, `scripts/` (`setup`, `fetch_specs.py`, `load_specs.py`, `peek_specs.py`), `docs/`, `README.md` |
 | Devesh Singh | RQ1: spec size and structure vs size and shape of code changes (correlations, negative binomial models, per-tool models, tool interaction, sensitivity checks, change composition) | `notebooks/01_rq1_spec_vs_code_changes.ipynb`, `docs/results_rq1.md` |
-| Omkar Phadke | RQ2a: nonlinearity (GAM, change points, count-model spline test) and extra-file breadth beyond the files a spec names | `notebooks/02_rq2a_nonlinearity_breadth.ipynb`, `docs/results_rq2a.md` |
-| Gargi Rane | RQ2b: word-level associations with code-change size (vocabulary, adjusted word lift, bootstrap, elastic net, stability checks) | `notebooks/03_rq2b_word_analysis.ipynb`, `docs/results_rq2b.md` |
+| Gargi Rane | RQ2a: nonlinearity (GAM, change points, count-model spline test) and extra-file breadth beyond the files a spec names | `notebooks/02_rq2a_nonlinearity_breadth.ipynb`, `docs/results_rq2a.md` |
+| Omkar Phadke | RQ2b: word-level associations with code-change size (vocabulary, adjusted word lift, bootstrap, elastic net, stability checks) | `notebooks/03_rq2b_word_analysis.ipynb`, `docs/results_rq2b.md` |
 
 ## Contributing
 Workflow, branching and notebook-ownership rules are in [`CONTRIBUTING.md`](CONTRIBUTING.md). Analysis decisions (filters, thresholds, definitions) are logged in [`docs/decisions.md`](docs/decisions.md).
